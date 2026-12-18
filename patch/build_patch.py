@@ -9,6 +9,9 @@ Fixes the lift-off (depth) sensor calibration so it can never lock the cursor:
   3. if the depth sensor reports "lifted" while the main sensor keeps reporting motion for WATCHDOG_LIMIT
      motion events, calibration restarts (same as holding CPI for 2 s); the counter clears whenever the
      depth sensor reports "near".
+  4. the firmware version reply (command 0x10) also carries a marker after the version: bytes 2-3 "RF",
+     byte 4 the patch level, so a tool can tell this image from stock without rebooting the mouse. GG reads
+     only bytes 0-1.
 
 usage: build_patch.py STOCK.bin OUT.bin
 """
@@ -36,6 +39,10 @@ DROP = 0x080122A4
 PASS = 0x08011E3A
 WATCHDOG_CNT = 0x20004F00
 WATCHDOG_LIMIT = 1000
+VERSION_REPLY = 0x0800F79E
+VERSION_REPLY_RET = 0x0800F7A2
+MARKER = 0x4652
+PATCH_LEVEL = 1
 
 # state block offsets (fp = 0x200015E0 in main); 0x7D8 was a 32-bit timeout counter that is zeroed at every
 # calibration start but never incremented: its low half now holds the batch sum, its top byte the streak of
@@ -181,6 +188,14 @@ cave_pass:
     movs r4, #0
     strh r4, [r1]
     b.w #{PASS:#x}
+
+cave_ver:
+    movw r5, #{MARKER:#x}
+    strh.w r5, [r4, #0x5fe]
+    movs r5, #{PATCH_LEVEL}
+    strh.w r5, [r4, #0x600]
+    mov.w r5, #0x234
+    b.w #{VERSION_REPLY_RET:#x}
 """
 
 SITES = [
@@ -189,6 +204,7 @@ SITES = [
     (CAL_ENTRY, bytes.fromhex('dbf8d827'), 'cave_cal', 'b.w'),
     (GATE_DROP_BRANCH, bytes.fromhex('3ef522af'), 'cave_drop', 'bmi.w'),
     (GATE_PASS_BRANCH, bytes.fromhex('fef7ebbc'), 'cave_pass', 'b.w'),
+    (VERSION_REPLY, bytes.fromhex('4ff40d75'), 'cave_ver', 'b.w'),
 ]
 
 
@@ -260,7 +276,7 @@ def check(stock, img, syms):
     sites = {a - BASE + k for a, _, _, _ in SITES for k in range(4)}
     if not set(diffs) <= sites:
         raise SystemExit('unexpected changes outside the patch sites: %s' % [hex(BASE + d) for d in diffs if d not in sites][:8])
-    print('changed bytes inside stock image: %d (all at the 4 patch sites)' % len(diffs))
+    print('changed bytes inside stock image: %d (all at the %d patch sites)' % (len(diffs), len(SITES)))
     for addr, expected, label, op in SITES:
         off = addr - BASE
         ins = next(md.disasm(img[off:off + 4], addr))
@@ -271,7 +287,7 @@ def check(stock, img, syms):
             raise SystemExit('patch site check failed')
     print('cave %08x..%08x (%d bytes); labels: %s' % (CAVE, BASE + len(img), len(img) - len(stock),
                                                      ', '.join('%s=%08x' % kv for kv in syms.items() if not kv[0].startswith(('cal_', 'drop_')))))
-    allowed = {I2C_WRITE, I2C_READ, DELAY_US, CAL_EXIT, DROP, PASS} | set(syms.values())
+    allowed = {I2C_WRITE, I2C_READ, DELAY_US, CAL_EXIT, DROP, PASS, VERSION_REPLY_RET} | set(syms.values())
     count = 0
     end = CAVE
     for ins in md.disasm(img[CAVE - BASE:], CAVE):

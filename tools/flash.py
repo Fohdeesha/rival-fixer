@@ -31,6 +31,7 @@ BLOCK = 512
 ALLOWED = {
     'd282628874d709b6148b62ae4e3bbf7bf764616f7566a3954edcb1c38be4e80d': 'stock 2.52 (GG firmware-rival-600-0x234.bin)',
     '7b068684382cdd18eb3431571dc4e12f790b5f4fa47e847844b229229225ce07': 'patched 2.52 lift-off fix (build_patch.py)',
+    'c93a60b92261a22e681b302901e034d9bbdd8ea1d90772942761469ad699459e': 'patched 2.52 lift-off fix, patch level 1 (RF marker)',
 }
 LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'logs')
 

@@ -1,0 +1,164 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the firmware images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download firmware-images --repo "$GITHUB_REPOSITORY" --pattern '*.bin' --dir firmware
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: firmware/*.bin
+          retention-days: 1
+
+  windows:
+    needs: firmware
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: app/firmware
+      - run: cargo test --release
+      - run: cargo build --release
+      - name: Smoke test
+        run: |
+          ./target/release/rival-fixer.exe status
+          ./target/release/rival-fixer.exe --screenshot shot-windows.bmp || echo "no screenshot ($?)"
+      - run: cp target/release/rival-fixer.exe rival-fixer-windows.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rival-fixer-windows
+          path: app/rival-fixer-windows.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-windows
+          path: app/shot-windows.bmp
+          if-no-files-found: ignore
+
+  macos:
+    needs: firmware
+    runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: app/firmware
+      - run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - run: cargo test --release
+      - name: Build both architectures
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+      - name: Make the app bundle
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          app="dist/Rival Fixer.app"
+          mkdir -p "$app/Contents/MacOS"
+          lipo -create -output "$app/Contents/MacOS/rival-fixer" \
+            target/aarch64-apple-darwin/release/rival-fixer target/x86_64-apple-darwin/release/rival-fixer
+          cp packaging/Info.plist "$app/Contents/Info.plist"
+          plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "$version" "$app/Contents/Info.plist"
+          codesign --force --deep -s - "$app"
+          lipo -info "$app/Contents/MacOS/rival-fixer"
+          (cd dist && ditto -c -k --keepParent "Rival Fixer.app" ../rival-fixer-macos.zip)
+      - name: Smoke test
+        run: |
+          "dist/Rival Fixer.app/Contents/MacOS/rival-fixer" status
+          "dist/Rival Fixer.app/Contents/MacOS/rival-fixer" --screenshot shot-macos.bmp || echo "no screenshot ($?)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rival-fixer-macos
+          path: app/rival-fixer-macos.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-macos
+          path: app/shot-macos.bmp
+          if-no-files-found: ignore
+
+  linux:
+    needs: firmware
+    runs-on: ubuntu-latest
+    container: debian:11
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Build tools
+        working-directory: /
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git gcc libc6-dev pkg-config libudev-dev \
+            xvfb xauth libgl1 libegl1 libgl1-mesa-dri libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxrandr2 libxi6 \
+            libwayland-client0 libwayland-egl1
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: app/firmware
+      - run: cargo test --release
+      - run: cargo build --release
+      - name: Smoke test
+        run: |
+          ldd target/release/rival-fixer
+          ./target/release/rival-fixer status
+          xvfb-run -a ./target/release/rival-fixer --screenshot shot-linux.bmp || echo "no screenshot ($?)"
+      - run: cp target/release/rival-fixer rival-fixer-linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rival-fixer-linux
+          path: app/rival-fixer-linux
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-linux
+          path: app/shot-linux.bmp
+          if-no-files-found: ignore
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rival-fixer-*
+          merge-multiple: true
+          path: dist
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          chmod +x dist/rival-fixer-linux
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" \
+            --notes "" dist/rival-fixer-windows.exe dist/rival-fixer-macos.zip dist/rival-fixer-linux

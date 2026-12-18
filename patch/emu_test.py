@@ -1,4 +1,5 @@
-"""Run the stock and patched firmware's lift-off code in Unicorn against a model of the depth sensor.
+"""Run the stock and patched firmware's lift-off code in Unicorn against a model of the depth sensor, and
+their version reply (command 0x10) through to the USB packet memory.
 
 usage: emu_test.py STOCK.bin PATCHED.bin
 """
@@ -8,7 +9,7 @@ import sys
 
 from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_THUMB, Uc
 from unicorn.arm_const import (UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_R2, UC_ARM_REG_R3,
-                               UC_ARM_REG_R11, UC_ARM_REG_SP)
+                               UC_ARM_REG_R4, UC_ARM_REG_R11, UC_ARM_REG_SP)
 
 BASE = 0x0800A000
 FP = 0x200015E0
@@ -20,6 +21,10 @@ CAL_ENTRY, CAL_EXIT = 0x08013002, 0x080114A8
 GATE_TEST, DROP, PASS = 0x08013456, 0x080122A4, 0x08011E3A
 RET_MAGIC = 0x08000100
 WD = 0x20004F00
+VERSION_HANDLER, DISPATCH_DONE = 0x0800F794, 0x0800E2D2
+PMA = 0x40006000
+EP1_ADDR_TX, EP1_COUNT_TX, EP1_BUF = 0x10, 0x14, 0x80
+REPLY, SELECTOR = 0x5FC, 0x25A
 SUM, TARGET, TOL, REG5, COUNT, BMAX, BMIN, CAL, RECAL = 0x7D8, 0x7DC, 0x7DD, 0x7DE, 0x7DF, 0x7E0, 0x7E1, 0x7E2, 0x6A4
 
 
@@ -113,6 +118,20 @@ class Emu:
         self.uc.reg_write(UC_ARM_REG_R3, dx & 0xFFFFFFFF)
         self.uc.emu_start(GATE_TEST | 1, 0, count=1000)
         return 'drop' if self.uc.reg_read(UC_ARM_REG_PC) == DROP else 'pass'
+
+    def version_reply(self, selector):
+        self.exits = {DISPATCH_DONE}
+        self.uc.mem_write(FP + REPLY, bytes(32))
+        self.uc.mem_write(PMA, bytes(0x200))
+        self.uc.mem_write(PMA + EP1_ADDR_TX, struct.pack('<H', EP1_BUF))
+        self.b(SELECTOR, selector)
+        self.uc.reg_write(UC_ARM_REG_SP, SP)
+        self.uc.reg_write(UC_ARM_REG_R4, FP)
+        self.uc.emu_start(VERSION_HANDLER | 1, 0, count=1000)
+        if self.uc.reg_read(UC_ARM_REG_PC) != DISPATCH_DONE:
+            raise SystemExit('version handler did not return to the dispatcher')
+        count = struct.unpack('<H', self.uc.mem_read(PMA + EP1_COUNT_TX, 2))[0]
+        return b''.join(bytes(self.uc.mem_read(PMA + 2 * EP1_BUF + 4 * i, 2)) for i in range(16)), count
 
     def depth_read(self, reg, stack_fill):
         self.exits = {RET_MAGIC}
@@ -246,6 +265,19 @@ def main():
            'no motion while "lifted" (mouse held in the air): never counts')
     es = Emu(stock, Sensor(pad, 0))
     expect(es.gate(True, 3, -2) == 'drop' and es.gate(False, 3, -2) == 'pass', 'stock gate behaves the same way per event')
+
+    print('version reply (10 00 00), as the 32-byte USB packet:')
+    for label, img in (('stock  ', stock), ('patched', patched)):
+        pkt, count = Emu(img, Sensor(pad, 0)).version_reply(0)
+        print('  %s %s (count %d)' % (label, pkt.hex(' '), count))
+        expect(count == 32, '%s: 32-byte reply queued on endpoint 1' % label.strip())
+        if label == 'stock  ':
+            expect(pkt == bytes([0x34, 0x02]) + bytes(30), 'stock: version 0x0234, rest zero')
+        else:
+            expect(pkt == bytes([0x34, 0x02, 0x52, 0x46, 0x01]) + bytes(27),
+                   'patched: version 0x0234 (what GG reads), then "RF" and patch level 1, rest zero')
+        none, count = Emu(img, Sensor(pad, 0)).version_reply(1)
+        expect(none == bytes(32) and count == 0, '%s: a nonzero selector (10 00 01) still sends nothing' % label.strip())
 
     print('ALL PASS' if ok else 'SOME TESTS FAILED')
     sys.exit(0 if ok else 1)
