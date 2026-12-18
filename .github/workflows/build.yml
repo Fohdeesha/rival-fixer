@@ -2,6 +2,12 @@ name: build
 
 on:
   workflow_dispatch:
+    inputs:
+      os:
+        description: Which build to run
+        type: choice
+        options: [all, windows, macos, linux]
+        default: all
   push:
     tags: ['v*']
 
@@ -27,6 +33,7 @@ jobs:
 
   windows:
     needs: firmware
+    if: github.event_name != 'workflow_dispatch' || inputs.os == 'all' || inputs.os == 'windows'
     runs-on: windows-latest
     defaults:
       run:
@@ -58,6 +65,7 @@ jobs:
 
   macos:
     needs: firmware
+    if: github.event_name != 'workflow_dispatch' || inputs.os == 'all' || inputs.os == 'macos'
     runs-on: macos-latest
     env:
       MACOSX_DEPLOYMENT_TARGET: '11.0'
@@ -106,6 +114,7 @@ jobs:
 
   linux:
     needs: firmware
+    if: github.event_name != 'workflow_dispatch' || inputs.os == 'all' || inputs.os == 'linux'
     runs-on: ubuntu-latest
     container: debian:11
     defaults:
@@ -115,7 +124,9 @@ jobs:
       - name: Build tools
         working-directory: /
         run: |
-          apt-get update
+          printf 'deb http://archive.debian.org/debian bullseye main\ndeb http://archive.debian.org/debian-security bullseye-security main\n' > /etc/apt/sources.list
+          rm -f /etc/apt/sources.list.d/*
+          apt-get -o Acquire::Check-Valid-Until=false update
           apt-get install -y --no-install-recommends ca-certificates curl git gcc libc6-dev pkg-config libudev-dev \
             xvfb xauth libgl1 libegl1 libgl1-mesa-dri libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxrandr2 libxi6 \
             libwayland-client0 libwayland-egl1
