@@ -1,5 +1,5 @@
 use crate::device::{Bus, Clock, DevError, Link, Mode};
-use crate::images::Image;
+use crate::images::{FIXED, Image, STOCK};
 use crate::proto::{
     self, APP_RECORD, APP_SIZE, APP_SIZES, APP_START, AppVersion, BLOCK, FLASH_BASE, RECORD_LEN, SUPPORTED_VERSION, Slot,
     UPDATE_SIZES, cmd,
@@ -19,6 +19,13 @@ pub enum State {
     AppSilent,
     Basic,
     Update,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Installed {
+    pub image: Option<&'static str>,
+    pub crc: u32,
+    pub record_ok: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -346,6 +353,46 @@ impl Flasher<'_> {
         link.write(&cmd::erase(slot)).map_err(dev)?;
         self.clock.sleep_ms(ERASE_WAIT_MS);
         Err(FlashError::Failed("checksum record mismatch".into()))
+    }
+
+    /// Reads the whole app slot back in update mode, names the image in it, and restarts the mouse.
+    /// Changes nothing.
+    pub fn verify(&mut self) -> Result<Installed, FlashError> {
+        self.enter_update_mode()?;
+        let mut link = self.bus.open(Mode::Update).map_err(dev)?;
+        let found = self.read_slot(link.as_mut());
+        self.note("leaving update mode (01)");
+        let _ = link.write(&cmd::LEAVE);
+        drop(link);
+        let found = found?;
+        if !self.wait_for(Mode::App, SWITCH_TIMEOUT_MS)? {
+            return Err(FlashError::DidNotRestart);
+        }
+        Ok(found)
+    }
+
+    fn read_slot(&mut self, link: &mut dyn Link) -> Result<Installed, FlashError> {
+        self.check_update_mode(link, &FIXED)?;
+        let reads = APP_SIZE as usize / BLOCK;
+        let mut slot = Vec::with_capacity(APP_SIZE as usize);
+        for i in 0..reads {
+            (self.progress)(Progress::Checking { done: i, total: reads });
+            slot.extend(self.read_flash(link, APP_START + (i * BLOCK) as u32).map_err(dev)?);
+        }
+        let record = self.read_flash(link, APP_RECORD).map_err(dev)?;
+        let crc = proto::stm32_crc(&slot);
+        let mut want = [0u8; RECORD_LEN];
+        want[..4].copy_from_slice(&crc.to_le_bytes());
+        want[4..].copy_from_slice(&(!crc).to_le_bytes());
+        let record_ok = record[..RECORD_LEN] == want;
+        let image = [&STOCK, &FIXED].into_iter().find(|i| proto::expected_slot(i.bytes) == slot);
+        self.note(format!(
+            "slot checksum {crc:08x}, record {} ({}), image: {}",
+            hex(&record, RECORD_LEN),
+            if record_ok { "valid" } else { "not valid" },
+            image.map_or("not one of ours", |i| i.name)
+        ));
+        Ok(Installed { image: image.map(|i| i.name), crc, record_ok })
     }
 
     pub fn install(&mut self, image: &Image) -> Result<AppVersion, FlashError> {

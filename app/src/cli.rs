@@ -10,6 +10,7 @@ const HELP: &str = "Rival Fixer: fixes the SteelSeries Rival 600 cursor freeze.
 
   rival-fixer                 open the window
   rival-fixer status          show what's on the mouse (--details adds the USB report sizes)
+  rival-fixer verify          read the firmware back and name it (no changes)
   rival-fixer fix [--yes]     install the fix
   rival-fixer restore [--yes] put the original firmware 2.52 back
   rival-fixer --install-udev-rule   (Linux, as root) let the logged-in user reach the mouse
@@ -116,6 +117,36 @@ fn details(bus: &mut HidBus) {
     }
 }
 
+fn verify() -> i32 {
+    let mut bus = match HidBus::new() {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("Couldn't start USB access: {e}");
+            return 1;
+        }
+    };
+    let clock = RealClock::new();
+    let mut log = LogFile::open("verify");
+    println!("Reading the firmware back (the mouse switches to update mode for a few seconds)...");
+    let r = Flasher { bus: &mut bus, clock: &clock, log: &mut |s: &str| log.line(s), progress: &mut |_| {} }.verify();
+    match r {
+        Ok(i) => {
+            println!(
+                "{}, checksum {:08x}, {}.",
+                i.image.map_or("Not a firmware Rival Fixer knows".to_string(), |n| format!("The mouse has the {n}")),
+                i.crc,
+                if i.record_ok { "marked valid" } else { "NOT marked valid" }
+            );
+            0
+        }
+        Err(e) => {
+            log.line(&format!("failed: {e:?}"));
+            print_error(&e, &log);
+            1
+        }
+    }
+}
+
 pub fn run(args: &[String]) -> i32 {
     let yes = args.iter().any(|a| a == "--yes" || a == "-y");
     let words: Vec<&str> = args.iter().map(String::as_str).filter(|a| !a.starts_with('-')).collect();
@@ -155,6 +186,7 @@ pub fn run(args: &[String]) -> i32 {
                 }
             }
         }
+        ["verify"] => verify(),
         ["fix"] => install(&FIXED, yes),
         ["restore"] => install(&STOCK, yes),
         _ => {

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::device::{Bus, Clock, Link, Mode};
-use crate::flasher::{FlashError, Flasher, Progress, State};
+use crate::flasher::{FlashError, Flasher, Installed, Progress, State};
 use crate::images::{FIXED, Image, STOCK};
 use crate::proto::{self, APP_SIZE, AppVersion, BLOCK, Sizes, UPDATE_SIZES, cmd};
 use crate::sim::{Faults, Running, Sim, SimClock, slot_table_bytes};
@@ -64,6 +64,19 @@ fn fixes_a_stock_mouse() {
     assert_eq!(run.progress.last(), Some(&Progress::Restarting));
     let f: Vec<f32> = run.progress.iter().map(|p| p.fraction()).collect();
     assert!(f.windows(2).all(|w| w[0] <= w[1]), "progress goes backwards: {f:?}");
+}
+
+#[test]
+fn verify_names_the_image_and_changes_nothing() {
+    for (image, name) in [(&STOCK, STOCK.name), (&FIXED, FIXED.name)] {
+        let (mut sim, clock) = setup(image, Faults::default());
+        let r = Flasher { bus: &mut sim, clock: &*clock, log: &mut |_: &str| {}, progress: &mut |_| {} }.verify();
+        let crc = proto::stm32_crc(&proto::expected_slot(image.bytes));
+        assert_eq!(r, Ok(Installed { image: Some(name), crc, record_ok: true }));
+        assert_eq!(sim.running(), Running::App(image.patch_level));
+        assert_eq!((count(&sim, 0x40), count(&sim, 0x41), count(&sim, 0x42)), (0, 0, 0));
+        assert_holds(&sim, image);
+    }
 }
 
 #[test]
