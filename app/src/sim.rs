@@ -52,6 +52,8 @@ pub struct Faults {
     pub zero_ack_block: Option<(usize, u32)>,
     pub drop_ack_block: Option<(usize, u32)>,
     pub unplug_at_block: Option<usize>,
+    pub unplug_shows_as_io_error: bool,
+    pub transfer_error_at_block: Option<usize>,
     pub ignore_enter: bool,
     pub basic_ignores_enter: bool,
     pub erase_skips_record: bool,
@@ -393,7 +395,11 @@ impl SimLink {
             (self.mode, s.running),
             (Mode::App, Running::App(_)) | (Mode::Basic, Running::Basic) | (Mode::Update, Running::Update)
         );
-        if ok { Ok(s) } else { Err(DevError::Gone) }
+        match (ok, s.faults.unplug_shows_as_io_error) {
+            (true, _) => Ok(s),
+            (false, true) => Err(DevError::Io("A device attached to the system is not functioning.".into())),
+            (false, false) => Err(DevError::Gone),
+        }
     }
 }
 
@@ -429,6 +435,13 @@ impl Link for SimLink {
             return Err(DevError::Io("too long".into()));
         }
         let mut s = self.alive()?;
+        if self.mode == Mode::Update && data[0] == 0x41 && data.len() >= 8 {
+            let i = u32::from_le_bytes(data[4..8].try_into().unwrap()) as usize / proto::BLOCK;
+            if s.faults.transfer_error_at_block == Some(i) {
+                s.faults.transfer_error_at_block = None;
+                return Err(DevError::Io("transfer failed".into()));
+            }
+        }
         s.sent.push(data[0]);
         match self.mode {
             Mode::Update => s.update_feature(data),

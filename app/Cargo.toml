@@ -1,12 +1,12 @@
 [package]
 name = "rival-fixer"
-version = "0.1.0"
+version = "0.8.0"
 edition = "2024"
 publish = false
 
 [dependencies]
 dirs = "7.0.0"
-eframe = { version = "0.38.1", default-features = false, features = ["glow", "wgpu", "default_fonts", "wayland", "x11"] }
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "wgpu", "default_fonts", "links", "wayland", "x11"] }
 hidapi = { version = "2.6.7", features = ["macos-shared-device"] }
 sha2 = "0.11.3"
 sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }

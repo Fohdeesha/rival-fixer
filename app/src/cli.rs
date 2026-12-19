@@ -6,7 +6,7 @@ use crate::images::{FIXED, Image, STOCK};
 use crate::logfile::LogFile;
 use crate::platform;
 
-const HELP: &str = "Rival Fixer: fixes the SteelSeries Rival 600 cursor freeze.
+const HELP: &str = "Fixes the SteelSeries Rival 600 cursor freeze.
 
   rival-fixer                 open the window
   rival-fixer status          show what's on the mouse (--details adds the USB report sizes)
@@ -190,7 +190,7 @@ pub fn run(args: &[String]) -> i32 {
         ["fix"] => install(&FIXED, yes),
         ["restore"] => install(&STOCK, yes),
         _ => {
-            println!("{HELP}");
+            println!("Rival Fixer {} by Jon Sands / Fohdeesha\n{HELP}", crate::version());
             if words.is_empty() || words == ["help"] { 0 } else { 2 }
         }
     }

@@ -161,6 +161,7 @@ jobs:
     needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: rival-fixer-*
@@ -171,5 +172,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           chmod +x dist/rival-fixer-linux
+          version="${GITHUB_REF_NAME#v}"
+          awk -v h="## $version " 'index($0, h) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "no CHANGELOG entry for $version"; exit 1; }
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" \
-            --notes "" dist/rival-fixer-windows.exe dist/rival-fixer-macos.zip dist/rival-fixer-linux
+            --notes-file notes.md dist/rival-fixer-windows.exe dist/rival-fixer-macos.zip dist/rival-fixer-linux

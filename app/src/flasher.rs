@@ -11,6 +11,7 @@ const ERASE_WAIT_MS: u64 = 4_000;
 const ACK_TIMEOUT_MS: u32 = 3_000;
 const REPLY_TIMEOUT_MS: u32 = 2_000;
 const FINISH_TIMEOUT_MS: u32 = 5_000;
+const GONE_WAIT_MS: u64 = 1_500;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum State {
@@ -355,9 +356,32 @@ impl Flasher<'_> {
         Err(FlashError::Failed("checksum record mismatch".into()))
     }
 
+    /// Windows reports a pulled cable as a failed transfer, not as a missing device, so a transfer
+    /// error is called a disconnect when the mouse is gone from the bus right after it.
+    fn unplugged<T>(&mut self, r: Result<T, FlashError>) -> Result<T, FlashError> {
+        let Err(FlashError::Device(d)) = &r else { return r };
+        let d = d.clone();
+        let end = self.clock.now_ms() + GONE_WAIT_MS;
+        loop {
+            if self.bus.scan().is_ok_and(|m| m.is_empty()) {
+                self.note(format!("the mouse is gone after: {d}"));
+                return Err(FlashError::Disconnected);
+            }
+            if self.clock.now_ms() >= end {
+                return r;
+            }
+            self.clock.sleep_ms(100);
+        }
+    }
+
     /// Reads the whole app slot back in update mode, names the image in it, and restarts the mouse.
     /// Changes nothing.
     pub fn verify(&mut self) -> Result<Installed, FlashError> {
+        let r = self.verify_steps();
+        self.unplugged(r)
+    }
+
+    fn verify_steps(&mut self) -> Result<Installed, FlashError> {
         self.enter_update_mode()?;
         let mut link = self.bus.open(Mode::Update).map_err(dev)?;
         let found = self.read_slot(link.as_mut());
@@ -396,6 +420,11 @@ impl Flasher<'_> {
     }
 
     pub fn install(&mut self, image: &Image) -> Result<AppVersion, FlashError> {
+        let r = self.install_steps(image);
+        self.unplugged(r)
+    }
+
+    fn install_steps(&mut self, image: &Image) -> Result<AppVersion, FlashError> {
         if !image.intact() {
             return Err(FlashError::DamagedDownload);
         }

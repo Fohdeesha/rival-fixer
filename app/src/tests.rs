@@ -120,15 +120,27 @@ fn retries_a_bad_write_and_finishes() {
 
 #[test]
 fn an_unplug_mid_write_never_leaves_a_dead_mouse() {
-    let (mut sim, clock) = setup(&STOCK, Faults { unplug_at_block: Some(40), ..Faults::default() });
+    for as_io in [false, true] {
+        let faults = Faults { unplug_at_block: Some(40), unplug_shows_as_io_error: as_io, ..Faults::default() };
+        let (mut sim, clock) = setup(&STOCK, faults);
+        let run = install(&mut sim, &clock, &FIXED);
+        assert_eq!(run.result, Err(FlashError::Disconnected), "unplug reported as an I/O error: {as_io}");
+        sim.replug(false);
+        assert_eq!(sim.running(), Running::Basic);
+        sim.st.borrow_mut().faults = Faults::default();
+        assert_eq!(status(&mut sim, &clock), Ok(State::Basic));
+        assert_eq!(install(&mut sim, &clock, &FIXED).result, Ok(fixed()));
+        assert_holds(&sim, &FIXED);
+    }
+}
+
+#[test]
+fn a_transfer_error_with_the_mouse_still_there_is_not_called_a_disconnect() {
+    let (mut sim, clock) = setup(&STOCK, Faults { transfer_error_at_block: Some(20), ..Faults::default() });
     let run = install(&mut sim, &clock, &FIXED);
-    assert_eq!(run.result, Err(FlashError::Disconnected));
-    sim.replug(false);
-    assert_eq!(sim.running(), Running::Basic);
-    sim.st.borrow_mut().faults = Faults::default();
-    assert_eq!(status(&mut sim, &clock), Ok(State::Basic));
-    assert_eq!(install(&mut sim, &clock, &FIXED).result, Ok(fixed()));
-    assert_holds(&sim, &FIXED);
+    assert!(matches!(run.result, Err(FlashError::Device(_))), "{:?}", run.result);
+    assert_eq!(sim.running(), Running::Update);
+    assert_eq!(count(&sim, 0x42), 0);
 }
 
 #[test]

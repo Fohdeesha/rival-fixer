@@ -6,18 +6,32 @@ pub fn attach_console() {
     }
 }
 
-pub fn window_failed(error: &str) {
+fn error_box(text: &str) {
     #[cfg(windows)]
     unsafe {
-        use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            MB_ICONERROR, MB_OK, MB_SETFOREGROUND, MB_TOPMOST, MessageBoxW,
+        };
         let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
-        let text = wide(&format!(
-            "Rival Fixer couldn't open its window ({error}).\n\nYou can still use it from a Command Prompt:\n  rival-fixer status\n  rival-fixer fix"
-        ));
-        MessageBoxW(std::ptr::null_mut(), text.as_ptr(), wide("Rival Fixer").as_ptr(), MB_OK | MB_ICONERROR);
+        let flags = MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST;
+        MessageBoxW(std::ptr::null_mut(), wide(text).as_ptr(), wide("Rival Fixer").as_ptr(), flags);
     }
     #[cfg(not(windows))]
-    let _ = error;
+    let _ = text;
+}
+
+pub fn window_failed(error: &str) {
+    error_box(&format!(
+        "Rival Fixer couldn't open its window ({error}).\n\nYou can still use it from a Command Prompt:\n  rival-fixer status\n  rival-fixer fix"
+    ));
+}
+
+pub fn crashed(details: &str, log: Option<&std::path::Path>) {
+    let log = log.map_or(String::new(), |p| format!("\n\nSaved in {}", p.display()));
+    error_box(&format!(
+        "Rival Fixer ran into a problem and has to close.\n\nIf it was updating the mouse, open Rival Fixer again: \
+         it picks up from wherever the mouse is.\n\n{details}{log}"
+    ));
 }
 
 pub fn gg_running() -> bool {

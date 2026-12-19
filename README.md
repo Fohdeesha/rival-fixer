@@ -12,7 +12,9 @@ The lift-off sensor's calibration can lock in a bad setting on some surfaces (gl
 - Command line too: `rival-fixer status`, `rival-fixer fix`, `rival-fixer restore`
 - Linux needs access to the mouse once: the app asks, or run `sudo rival-fixer --install-udev-rule`
 - macOS: the app isn't signed, so the first time open it from System Settings > Privacy & Security > Open Anyway
+- Works from the keyboard too, since a mouse in update mode can't move the cursor: Enter starts the fix, Tab moves between buttons
 - Building needs the stock and fixed images in `app/firmware/` (`stock-2.52.bin`, `fixed-2.52-rf1.bin`); `cargo test` checks them by sha256
+- The window uses the Ubuntu font (`app/fonts`, Ubuntu Font Licence in `UFL.txt`)
 
 ## Firmware
 

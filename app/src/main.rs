@@ -14,7 +14,23 @@ mod sim;
 #[cfg(test)]
 mod tests;
 
+pub fn version() -> String {
+    let v = env!("CARGO_PKG_VERSION");
+    format!("v{}", v.strip_suffix(".0").unwrap_or(v))
+}
+
+fn record_crashes() {
+    std::panic::set_hook(Box::new(|info| {
+        let details = info.to_string();
+        eprintln!("{details}");
+        let mut log = logfile::LogFile::open("crash");
+        log.line(&details);
+        platform::crashed(&details, log.path.as_deref());
+    }));
+}
+
 fn main() {
+    record_crashes();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let shot = match args.as_slice() {
         [flag, path] if flag == "--screenshot" => Some(std::path::PathBuf::from(path)),
@@ -26,6 +42,7 @@ fn main() {
     }
     let screenshot = shot.is_some();
     if let Err(e) = gui::run(shot) {
+        logfile::LogFile::open("window").line(&format!("window failed: {e}"));
         platform::attach_console();
         if screenshot {
             eprintln!("window failed: {e}");
