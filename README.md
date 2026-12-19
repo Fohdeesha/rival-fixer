@@ -2,7 +2,7 @@
 
 # rival-fixer
 
-- Fixes the SteelSeries Rival 600 cursor freeze issue (cursor stops moving, but buttons still work)  
+- Fixes the SteelSeries Rival 600 cursor freeze bug (cursor stops moving, buttons still work)  
 - It's a firmware bug in the lift-off sensor calibration routine  
 - This flashes the latest firmware, but with that bugged routine fixed permanently 
 - Only 388 bytes of Steelseries original firmware changed, nothing else touched, proven  
