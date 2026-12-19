@@ -36,3 +36,6 @@ Here's where the issues start - there's a bug in the cal routine where it does n
 Then when you need your mouse the most probably,  the second calibration bug hits - it does not sample and average readings properly during the cal routine, so a single brief sample around 125 makes it immediately save and finish calibration, saving whatever gain value it happened to be at. This happens randomly if your mouse catches just the right angle on your desk, is tilted in just the right way, etc. When this happens and it saves that as your baseline cal, the baseline is way higher/more reflective than your desk usually is, so the instant calibration finishes, it reads your mouse as lifted up because the normal reading is much lower, so cursor movement stops
 
 this tiny firmware patch fixes both of those, it stops the wraparound behavior of the gain range search, and also samples more than once before deciding to use a value for a baseline calibration. You're welcome Steelseries, with your doodoo ass apps and firmware and grips glued on with mayonnaise 
+
+
+#### Author: Jon Sands / Fohdeesha
