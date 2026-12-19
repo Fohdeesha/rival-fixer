@@ -8,6 +8,8 @@
 	<string>Rival Fixer</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.fohdeesha.rival-fixer</string>
+	<key>CFBundleIconFile</key>
+	<string>icon</string>
 	<key>CFBundleExecutable</key>
 	<string>rival-fixer</string>
 	<key>CFBundlePackageType</key>

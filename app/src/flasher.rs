@@ -83,45 +83,45 @@ pub enum FlashError {
 impl std::fmt::Display for FlashError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            FlashError::DamagedDownload => write!(f, "This copy of Rival Fixer is damaged. Download it again."),
-            FlashError::NotFound => write!(f, "Can't find a Rival 600. Plug it in and try again."),
-            FlashError::Permission(_) => write!(f, "Rival Fixer isn't allowed to talk to the mouse yet."),
+            FlashError::DamagedDownload => write!(f, "This copy of Rival Fixer is damaged. Download it again"),
+            FlashError::NotFound => write!(f, "Can't find a Rival 600. Plug it in and try again"),
+            FlashError::Permission(_) => write!(f, "Rival Fixer isn't allowed to talk to the mouse yet"),
             FlashError::Unsupported(v) => write!(
                 f,
                 "This mouse has firmware {v}. Rival Fixer only works on firmware 2.52, so it left the mouse alone. \
-                 Update it to 2.52 in SteelSeries GG first."
+                 Update it to 2.52 in SteelSeries GG first"
             ),
             FlashError::NoUpdateMode => write!(
                 f,
                 "The mouse didn't switch to update mode, so nothing was changed. Unplug it, plug it back in and \
-                 try again."
+                 try again"
             ),
             FlashError::NotRecognised(_) => write!(
                 f,
                 "This mouse's update mode isn't the one Rival Fixer knows, so it stopped without changing \
-                 anything. Unplug the mouse and plug it back in to use it as before."
+                 anything. Unplug the mouse and plug it back in to use it as before"
             ),
             FlashError::Disconnected => write!(
                 f,
                 "The mouse disconnected during the update. Plug it back in and press the button again. Until \
-                 then it starts in its backup firmware or update mode."
+                 then it starts in its backup firmware or update mode"
             ),
             FlashError::Failed(_) => write!(
                 f,
                 "The update didn't go through after {ATTEMPTS} tries. The mouse is safe: it's waiting in update \
-                 mode. Try again, or unplug it and plug it back in to start its backup firmware."
+                 mode. Try again, or unplug it and plug it back in to start its backup firmware"
             ),
             FlashError::DidNotRestart => write!(
                 f,
                 "The firmware was written and checked, but the mouse didn't come back. Unplug it and plug it \
-                 back in."
+                 back in"
             ),
             FlashError::WrongAfterRestart(_) => write!(
                 f,
                 "The mouse restarted but doesn't report the new firmware. Unplug it, plug it back in and try \
-                 again."
+                 again"
             ),
-            FlashError::Device(_) => write!(f, "Couldn't talk to the mouse. Unplug it, plug it back in and try again."),
+            FlashError::Device(_) => write!(f, "Couldn't talk to the mouse. Unplug it, plug it back in and try again"),
         }
     }
 }

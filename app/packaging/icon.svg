@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <clipPath id="tile"><rect width="256" height="256" rx="52"/></clipPath>
+    <linearGradient id="btnL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0b0c0e"/><stop offset=".7" stop-color="#1c1e22"/><stop offset="1" stop-color="#2a2d32"/>
+    </linearGradient>
+    <linearGradient id="btnR" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#08090a"/><stop offset=".7" stop-color="#17191c"/><stop offset="1" stop-color="#24272b"/>
+    </linearGradient>
+    <radialGradient id="palm" cx=".38" cy=".3" r=".8">
+      <stop offset="0" stop-color="#3a3d43"/><stop offset=".45" stop-color="#191b1e"/><stop offset="1" stop-color="#070708"/>
+    </radialGradient>
+    <linearGradient id="insert" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6a7079"/><stop offset=".5" stop-color="#2f333a"/><stop offset="1" stop-color="#121417"/>
+    </linearGradient>
+    <linearGradient id="wheel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#050505"/><stop offset=".5" stop-color="#2e2e2e"/><stop offset="1" stop-color="#050505"/>
+    </linearGradient>
+    <linearGradient id="cpi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b3e43"/><stop offset="1" stop-color="#0b0c0d"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="30" y1="20" x2="170" y2="314">
+      <stop offset="0" stop-color="#c9d0da" stop-opacity=".8"/><stop offset=".5" stop-color="#5c636e" stop-opacity=".5"/><stop offset="1" stop-color="#2a2e35" stop-opacity=".4"/>
+    </linearGradient>
+    <linearGradient id="rimNeon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2ef6ff"/><stop offset=".5" stop-color="#a86bff"/><stop offset="1" stop-color="#ff3bd0"/>
+    </linearGradient>
+    <linearGradient id="padEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2ef6ff"/><stop offset=".35" stop-color="#7a6bff"/><stop offset=".7" stop-color="#ff3bd0"/><stop offset="1" stop-color="#ff8a3d"/>
+    </linearGradient>
+
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>
+    <filter id="weave" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.3 .7" numOctaves="1" seed="3"/>
+      <feColorMatrix values=".33 .33 .33 0 0  .33 .33 .33 0 0  .33 .33 .33 0 0  0 0 0 0 1"/>
+    </filter>
+    <filter id="neon" filterUnits="userSpaceOnUse" x="-80" y="-80" width="360" height="480" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b1"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b2"/>
+      <feMerge><feMergeNode in="b2"/><feMergeNode in="b2"/><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="neonT" filterUnits="userSpaceOnUse" x="-20" y="-20" width="296" height="296" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="b1"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="b2"/>
+      <feMerge><feMergeNode in="b2"/><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <path id="shell" d="M100 14 C122 14 148 18 160 25 C167 62 170 110 172 150 C174 200 168 250 151 285 C137 308 117 314 100 314 C83 314 63 308 49 285 C34 256 30 224 33 198 C35 184 29 170 28 150 C28 110 32 62 40 25 C52 18 78 14 100 14 Z"/>
+    <path id="eyes" d="M50 122 L74 146 M74 122 L50 146 M128 120 L152 144 M152 120 L128 144"/>
+    <path id="beat" d="M58 232 H86 L92 218 L98 246 L104 226 L108 232 H142"/>
+
+    <g id="mouse">
+      <ellipse cx="112" cy="176" rx="78" ry="146" fill="#000" opacity=".55" filter="url(#soft)"/>
+      <use href="#shell" fill="#050506" stroke="url(#rim)" stroke-width="3"/>
+      <path d="M62 178 C70 162 84 154 100 154 C116 154 130 162 138 178 C152 198 159 222 159 246 C159 283 132 307 100 307 C68 307 41 283 41 246 C41 222 48 198 62 178 Z" fill="url(#palm)"/>
+      <ellipse cx="84" cy="222" rx="26" ry="44" fill="#fff" opacity=".07" filter="url(#soft)"/>
+      <path d="M33 148 L60 157 L75 179 L46 226 C37 212 32 196 31 180 Z" fill="url(#insert)"/>
+      <path d="M167 148 L140 157 L125 179 L154 226 C163 212 168 196 169 180 Z" fill="url(#insert)"/>
+      <path d="M60 157 L75 179 L46 226" fill="none" stroke="#b3b9c0" stroke-width="2.6" stroke-linejoin="round" opacity=".8"/>
+      <path d="M140 157 L125 179 L154 226" fill="none" stroke="#8d939a" stroke-width="2.6" stroke-linejoin="round" opacity=".75"/>
+      <path d="M42 26 L95 18 L96 40 C86 52 85 108 94 120 L94 172 L62 158 L36 147 C35 108 37 62 42 26 Z" fill="url(#btnL)" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M158 26 L105 18 L104 40 C114 52 115 108 106 120 L106 172 L138 158 L164 147 C165 108 163 62 158 26 Z" fill="url(#btnR)" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M44 30 L93 22" stroke="#ffffff" stroke-opacity=".2" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M156 30 L107 22" stroke="#ffffff" stroke-opacity=".12" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M92 44 C84 56 84 106 92 118" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="1.2"/>
+      <ellipse cx="64" cy="86" rx="13" ry="48" fill="#fff" opacity=".06" filter="url(#soft)"/>
+      <ellipse cx="100" cy="82" rx="14" ry="40" fill="#000"/>
+      <rect x="89.5" y="47" width="21" height="70" rx="10" fill="url(#wheel)"/>
+      <g fill="none" stroke="#6b6b6b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".75">
+        <path d="M93 53 L100 57 L107 53"/><path d="M93 60 L100 64 L107 60"/><path d="M93 67 L100 71 L107 67"/><path d="M93 74 L100 78 L107 74"/>
+        <path d="M93 81 L100 85 L107 81"/><path d="M93 88 L100 92 L107 88"/><path d="M93 95 L100 99 L107 95"/><path d="M93 102 L100 106 L107 102"/>
+      </g>
+      <rect x="94.5" y="134" width="11" height="20" rx="2.5" fill="url(#cpi)" stroke="#000" stroke-width="1"/>
+      <path d="M96 136 H104" stroke="#fff" stroke-opacity=".3" stroke-width="1" stroke-linecap="round"/>
+
+      <use href="#shell" fill="none" stroke="url(#rimNeon)" stroke-width="4" filter="url(#neon)"/>
+      <ellipse cx="60" cy="95" rx="14" ry="50" fill="#2ef6ff" opacity=".16" filter="url(#soft)"/>
+      <ellipse cx="140" cy="95" rx="14" ry="50" fill="#ff3bd0" opacity=".2" filter="url(#soft)"/>
+      <ellipse cx="128" cy="266" rx="24" ry="30" fill="#ff3bd0" opacity=".14" filter="url(#soft)"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#eyes" stroke="#2ef6ff" stroke-width="8" filter="url(#neon)"/>
+        <use href="#eyes" stroke="#eaffff" stroke-width="2.6"/>
+        <use href="#beat" stroke="#ff3fb4" stroke-width="5" filter="url(#neon)"/>
+        <use href="#beat" stroke="#ffe3f4" stroke-width="1.8"/>
+      </g>
+      <g transform="rotate(-10 100 30)">
+        <ellipse cx="100" cy="30" rx="98" ry="22" fill="none" stroke="#c77dff" stroke-width="2.5" filter="url(#neon)"/>
+        <g fill="#e9fdff" filter="url(#neon)"><ellipse cx="7.9" cy="22.5" rx="4" ry="4.4"/><ellipse cx="125.4" cy="51.3" rx="4" ry="4.4"/><ellipse cx="188.8" cy="20.7" rx="3.6" ry="4"/></g>
+      </g>
+    </g>
+  </defs>
+
+  <g clip-path="url(#tile)">
+    <rect width="256" height="256" fill="#060609"/>
+    <g transform="rotate(-6 128 128)">
+      <rect x="26" y="22" width="204" height="212" rx="14" fill="#111217"/>
+      <rect x="26" y="22" width="204" height="212" rx="14" filter="url(#weave)" opacity=".1"/>
+      <rect x="26" y="22" width="204" height="212" rx="14" fill="none" stroke="url(#padEdge)" stroke-width="3" filter="url(#neonT)"/>
+    </g>
+    <ellipse cx="124" cy="140" rx="70" ry="96" fill="#7a4dff" opacity=".22" filter="url(#glow)" transform="rotate(-14 128 135)"/>
+    <g transform="rotate(-14 128 135)">
+      <path d="M128 46 C128 22 118 8 126 -14" fill="none" stroke="#08080a" stroke-width="6" stroke-linecap="round"/>
+      <path d="M127 44 C127 22 117 8 125 -14" fill="none" stroke="#4a4f58" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>
+      <g transform="translate(61 36) scale(.67 .61875)"><use href="#mouse"/></g>
+    </g>
+  </g>
+</svg>

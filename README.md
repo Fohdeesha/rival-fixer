@@ -1,3 +1,5 @@
+<img src="app/packaging/icon.png" width="128" align="right">
+
 # rival-fixer
 
 Fixes the SteelSeries Rival 600 cursor freeze (cursor stops, buttons still work).

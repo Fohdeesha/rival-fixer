@@ -1,6 +1,6 @@
 [package]
 name = "rival-fixer"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 publish = false
 
@@ -20,3 +20,6 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+
+[build-dependencies]
+winresource = "0.1.34"

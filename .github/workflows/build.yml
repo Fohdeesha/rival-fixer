@@ -88,10 +88,11 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           app="dist/Rival Fixer.app"
-          mkdir -p "$app/Contents/MacOS"
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
           lipo -create -output "$app/Contents/MacOS/rival-fixer" \
             target/aarch64-apple-darwin/release/rival-fixer target/x86_64-apple-darwin/release/rival-fixer
           cp packaging/Info.plist "$app/Contents/Info.plist"
+          cp packaging/icon.icns "$app/Contents/Resources/icon.icns"
           plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
           plutil -replace CFBundleVersion -string "$version" "$app/Contents/Info.plist"
           codesign --force --deep -s - "$app"

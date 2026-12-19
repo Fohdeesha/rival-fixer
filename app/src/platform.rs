@@ -71,7 +71,7 @@ SUBSYSTEM==\"hidraw\", ATTRS{idVendor}==\"1038\", ATTRS{idProduct}==\"b007\", TA
             std::thread::sleep(std::time::Duration::from_millis(1500));
             Ok(())
         } else {
-            Err("Access wasn't granted.".into())
+            Err("Access wasn't granted".into())
         }
     }
 }
