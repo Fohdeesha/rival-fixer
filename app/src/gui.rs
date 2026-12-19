@@ -522,7 +522,7 @@ impl eframe::App for Gui {
         let footer = egui::Panel::bottom("footer").frame(footer).show_separator_line(false).resizable(false).show(ui, |ui| {
             empty_click |= background(ui, "footer");
             ui.horizontal(|ui| {
-                let r = ui.hyperlink_to("Donate", DONATE_URL);
+                let r = ui.hyperlink_to("buy me chicken nuggies", DONATE_URL);
                 ring(ui, &r, 3.0);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let text = format!("{} Jon Sands / Fohdeesha", crate::version());

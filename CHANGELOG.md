@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 (2026-12-19)
+
+- update url
+
 ## 0.9.0 (2026-12-19)
 
 - New icon
